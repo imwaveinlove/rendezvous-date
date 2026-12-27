@@ -49,35 +49,61 @@ async function scDoc(k) {
 }
 
 // ---------- 팔척귀신 ----------
-// 사람보다 세 칸쯤 큰, 얼굴 없는 새카만 그림자. 목이 길고 팔이 무릎 아래까지 내려온다.
-// (x, y)는 발이 닿는 칸의 왼쪽 위
-function drawTall(g, x, y, f) {
+const TALL_EYES = [];
+// 사람보다 세 칸쯤 큰 새카만 그림자. 등이 굽어 커다란 머리를 앞으로 내밀고,
+// 가느다란 팔다리가 길게 늘어진다. 까만 얼굴에 동그랗고 하얀 눈 두 개만 떠 있다.
+// (x, y)는 발이 닿는 칸의 왼쪽 위. face: -1 왼쪽을 본다(기본), 1 오른쪽
+function drawTall(g, x, y, f, face = -1) {
   const cx = x + 8, by = y + 15, t = f / 30;
   const R = [];
-  const sway = (yy) => Math.round(Math.sin(t * 1.3) * 1.6 * Math.max(0, (by - 8 - yy) / 58));
-  R.push([cx - 3, by - 8, 2, 8], [cx + 1, by - 8, 2, 8]);                 // 다리
-  for (let yy = by - 46; yy < by - 6; yy++) {                              // 긴 몸
-    const w = Math.round(7 + ((yy - (by - 46)) / 40) * 5);
-    R.push([cx - Math.floor(w / 2) + sway(yy), yy, w, 1]);
+  const box = (dx, dy, w, h) => R.push([face < 0 ? cx - dx - w : cx + dx, by + dy, w, h]);
+  const line = (x0, y0, x1, y1, w) => {          // 굵기 w인 픽셀 선
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+    for (let k = 0; k <= n; k++) box(Math.round(x0 + ((x1 - x0) * k) / n), Math.round(y0 + ((y1 - y0) * k) / n), w, w);
+  };
+  const step = Math.sin(t * 2.2), bob = Math.round(Math.abs(step) * 1);
+  const sw = Math.sin(t * 1.4);                    // 팔이 축 늘어져 흔들린다
+  // 다리: 무릎을 굽힌 채 성큼성큼
+  line(-1, -26, -4 - Math.round(step), -13, 2); line(-4 - Math.round(step), -13, -4 + Math.round(step * 2), -1, 2); box(-4 + Math.round(step * 2), -2, 4, 2);
+  line(2, -26, 4 + Math.round(step), -13, 2); line(4 + Math.round(step), -13, 5 - Math.round(step * 2), -1, 2); box(5 - Math.round(step * 2), -2, 4, 2);
+  // 굽은 몸통: 엉덩이에서 어깨까지 앞으로 기울어진다
+  for (let k = 0; k <= 20; k++) {
+    const yy = -27 - k - bob, xx = Math.round(k * k * 0.02) - 2, w = 6 + Math.round(k / 4);
+    box(xx, yy, w, 1);
   }
-  const sh = sway(by - 47);
-  R.push([cx - 6 + sh, by - 48, 12, 3]);                                   // 어깨
-  R.push([cx - 1 + sway(by - 52), by - 54, 2, 7]);                         // 긴 목
-  const hx = cx - 3 + sway(by - 60) + Math.round(Math.sin(t * 0.7) * 1);  // 고개가 조금씩 꺾인다
-  [[1, 4], [0, 6], [0, 6], [0, 6], [0, 6], [0, 6], [0, 6], [0, 6], [1, 4], [2, 2]].forEach(([o, w], k) => R.push([hx + o, by - 64 + k, w, 1]));
-  for (const s of [-1, 1]) {                                               // 무릎 아래까지 내려온 팔
-    const ax = s < 0 ? cx - 7 + sh : cx + 5 + sh;
-    R.push([ax, by - 47, 2, 30]);
-    R.push([ax + (s < 0 ? -1 : 1), by - 18, 2, 3]);
-    for (let k = 0; k < 3; k++) R.push([ax - 1 + k + (s < 0 ? -1 : 1), by - 15, 1, 5 - (k === 1 ? 0 : 1)]);
-  }
+  // 목과 커다란 머리 (어깨보다 앞으로 쑥 나와 있다)
+  line(7, -47 - bob, 10, -50 - bob, 4);
+  const hx = 7 + Math.round(Math.sin(t * 0.6)), hy = -63 - bob;
+  [[4, 8], [2, 12], [1, 14], [0, 16], [0, 16], [0, 16], [0, 16], [0, 16], [0, 16], [1, 14], [1, 13], [3, 9]].forEach(([o, w], k) => box(hx + o, hy + k, w, 1));
+  // 팔 두 개: 어깨에서 앞쪽 아래로, 무릎께까지
+  const arm = (sx, sy, d) => {
+    const ex = sx + 3 + Math.round(sw * d), ey = sy + 12;
+    const wx = ex + 3 + Math.round(sw * d), wy = ey + 12;
+    line(sx, sy, ex, ey, 2); line(ex, ey, wx, wy, 1);
+    line(wx, wy, wx + 2, wy + 4, 1); line(wx, wy, wx - 1, wy + 5, 1); line(wx, wy, wx + 3, wy + 2, 1); box(wx + 3, wy + 2, 1, 2);   // 긴 손가락
+  };
+  arm(3, -44 - bob, 1); arm(7, -45 - bob, -1);
   g.save();
   g.globalAlpha = 0.35; g.fillStyle = '#000';
-  g.beginPath(); g.ellipse(cx, by, 8, 2.5, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(cx + face * -1, by, 9, 2.5, 0, 0, Math.PI * 2); g.fill();
   g.globalAlpha = 0.9; g.fillStyle = '#4a4466';
   for (const [rx, ry, w, h] of R) g.fillRect(rx - 1, ry - 1, w + 2, h + 2);
   g.globalAlpha = 1; g.fillStyle = '#050408';
   for (const [rx, ry, w, h] of R) g.fillRect(rx, ry, w, h);
+  // 눈: 하얀 동그라미에 아래를 내려다보는 작은 눈동자. 가끔 깜빡인다
+  const blink = Math.floor(f / 40) % 9 === 4;
+  const W = '#f4f0f6';
+  for (const ex of [hx + 3, hx + 10]) {
+    const ey = hy + 4;
+    const r = (dx, dy, w, h, c) => {
+      const rx = face < 0 ? cx - dx - w : cx + dx;
+      g.fillStyle = c; g.fillRect(rx, by + dy, w, h);
+      if (g === wctx) TALL_EYES.push([rx, by + dy, w, h, c]);   // 어둠 위에 한 번 더 그려 눈만 떠 보이게
+    };
+    if (blink) { r(ex, ey + 2, 4, 1, W); continue; }
+    r(ex + 1, ey, 2, 1, W); r(ex, ey + 1, 4, 2, W); r(ex + 1, ey + 3, 2, 1, W);   // 동그란 흰자
+    r(ex + 1, ey + 2, 2, 1, '#050408');                                         // 아래를 내려다보는 눈동자
+  }
   g.restore();
 }
 // 거울 속 운동장의 이순신 동상 (받침돌 칸의 왼쪽 위 기준). 경례를 받으면 칼끝을 내린다
@@ -402,6 +428,7 @@ function scRain(v) {
 }
 const RAIN_SEED = Array.from({ length: 64 }, (_, i) => ((i * 2654435761) >>> 0) / 4294967296);
 function drawRainWorld(g, m) {
+  if (TALL_EYES.length) { for (const [x, y, w, h, c] of TALL_EYES) { g.fillStyle = c; g.fillRect(x, y, w, h); } TALL_EYES.length = 0; }
   if (!S || S.mode !== 'school') return;
   const st = S.flags.scRain, fr = G.frame;
   if (G.mapId === 'sc_yard') {   // 거울 속 운동장: 아래에서 위로
@@ -479,7 +506,7 @@ async function scPrologue() {
   await narr('11월. 기말고사를 일주일 앞둔 점심시간. 창밖엔 나흘째 이슬비가 내린다.\n창가 자리에 도시락과 우유갑이 모였다. 누가 먼저 꺼냈는지 모를 이야기가 시작됐다.');
   illust(null);
   await say('민지', '그거 알아? 우리 학교 7대 불가사의. 일곱 개 다 아는 사람은 졸업 못 한대.');
-  await say('태오', '첫째, 팔척귀신. 야자 끝나고 복도에 천장에 머리 닿는 까만 사람이 걸어 다닌대. 얼굴이 없어.');
+  await say('태오', '첫째, 팔척귀신. 야자 끝나고 복도에 천장에 머리 닿는 까만 사람이 등을 구부리고 걸어 다닌대. 새카만 얼굴에 눈만 하얗대.');
   await say('수아', '둘째는 방송실. 자정에 아무도 없는 방송실에서 출석 부르는 방송이 나온대. 근데 꼭 한 명을 건너뛴대.');
   await say('민지', '셋째, 음악실 피아노. 혼자 교가를 치다가 첫 소절에서 뚝 끊긴대.');
   await say('태오', '넷째! 운동장 이순신 장군 동상. 자정에 칼을 뽑는데, 경례하면 지켜 준대.');
@@ -645,7 +672,7 @@ async function scChapter1() {
   await narr('등 뒤에서 교실 문이 저절로 닫혔다.\n복도 바닥에 젖은 실내화 자국이 한 줄, 3층 계단 쪽으로 이어져 있다. 비는 멈췄는데, 자국은 아직 마르지 않았다.');
   await narr('복도 끝, 비상구 표시등 아래에 무언가 서 있다.');
   shake(1);
-  await narr('천장에 머리가 닿을 만큼 길쭉한 몸. 무릎 아래까지 늘어진 팔.\n얼굴이 있어야 할 자리가, 그냥 까맣다.');
+  await narr('천장에 머리가 닿을 만큼 길쭉한 몸이, 등을 둥글게 구부리고 있다. 무릎까지 늘어진 가느다란 팔.\n새카만 얼굴에, 하얗고 동그란 눈 두 개만 떠 있다.');
   await say(B, '…팔척귀신.');
   await narr('규칙 둘 — 복도에서 키 큰 그림자를 보면, 고개를 들지 말고 걸을 것.');
   const [a, b] = await joint(['고개를 숙이고 걷는다', '얼굴을 똑바로 올려다본다', '눈을 감고 서로 소매를 붙잡는다', '꺼진 휴대폰 화면에 비춰 본다 (침식 +4)'], '팔척귀신이 고개를 숙여 이쪽을 내려다본다');
@@ -653,7 +680,7 @@ async function scChapter1() {
     const v = i === 0 ? a : b;
     if (v === 1) {
       addCorr(i, 8);
-      await narr(`${J(N(i), '이', '가')} 고개를 들었다. 눈도 코도 입도 없는 얼굴이, 바로 코앞까지 내려와 있었다. (${N(i)} 침식 +8)`);
+      await narr(`${J(N(i), '이', '가')} 고개를 들었다. 코도 입도 없이 하얀 눈만 둘 뜬 얼굴이, 바로 코앞까지 내려와 있었다. 눈이 마주쳤다. (${N(i)} 침식 +8)`);
     } else if (v === 3) {
       addCorr(i, 4);
       S.flags.scTallTag = true;
@@ -1106,7 +1133,7 @@ async function scHide() {
   await bang(2);
   if (c === 2) {
     addCorr(0, 15); addCorr(1, 15);
-    await narr('얼굴 없는 머리가 둘 사이로 천천히 내려왔다. 숨결도 없는데, 차가웠다.\n「…너희는. 몇 등이야.」 (둘 다 침식 +15)');
+    await narr('하얀 눈 두 개가 둘 사이로 천천히 내려왔다. 숨결도 없는데, 차가웠다.\n「…너희는. 몇 등이야.」 (둘 다 침식 +15)');
   } else if (c === 0) {
     addCorr(0, 8); addCorr(1, 8);
     await narr('도구함 문이 덜컹, 한 번 흔들렸다. 긴 손가락이 틈으로 들어와 허공을 더듬고 나갔다. (둘 다 침식 +8)');
